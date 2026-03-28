@@ -1,0 +1,81 @@
+!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Habit Tracker</title>
+<style>
+  body { font-family: Arial; padding: 20px; background: #f5f5f5; }
+  h1 { text-align: center; }
+  .habit { background: #fff; margin: 10px 0; padding: 15px; border-radius: 8px; display: flex; justify-content: space-between; }
+  .habit.completed { background: #d4edda; }
+</style>
+</head>
+<body>
+<h1>Daily Habit Tracker</h1>
+<div id="habits"></div>
+
+<script>
+const habits = [
+  { name: "Saving Money", time: "06:00" },
+  { name: "Drinking Water", time: "07:00" },
+  { name: "Meditation", time: "08:30" },
+  { name: "Drinking Water", time: "09:30" },
+  { name: "Exercise", time: "10:00" },
+  { name: "Studying", time: "12:00" },
+  { name: "Meditation", time: "16:00" },
+  { name: "Reading", time: "17:00" }
+];
+
+function render() {
+  const container = document.getElementById('habits');
+  container.innerHTML = '';
+  habits.forEach((habit, i) => {
+    const div = document.createElement('div');
+    div.className = 'habit' + (habit.completed ? ' completed' : '');
+    div.innerHTML = `
+      <span>${habit.name} (${habit.time})</span>
+      <input type="checkbox" ${habit.completed ? 'checked' : ''} data-index="${i}">
+    `;
+    container.appendChild(div);
+  });
+
+  document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+    cb.addEventListener('change', e => {
+      const index = e.target.getAttribute('data-index');
+      habits[index].completed = e.target.checked;
+      render();
+      localStorage.setItem('habitData', JSON.stringify(habits));
+    });
+  });
+}
+
+// Load saved data
+const saved = JSON.parse(localStorage.getItem('habitData'));
+if (saved) habits.forEach((h,i)=>h.completed=saved[i].completed);
+
+render();
+
+// Notifications
+function notify(habit) {
+  if (Notification.permission === "granted") {
+    new Notification(`Time for: ${habit.name}`);
+  }
+}
+
+function scheduleNotifications() {
+  habits.forEach(h => {
+    const [hour, min] = h.time.split(':').map(Number);
+    const now = new Date();
+    const notifTime = new Date();
+    notifTime.setHours(hour, min, 0, 0);
+    if (notifTime < now) return; // skip past times
+    setTimeout(()=>notify(h), notifTime-now);
+  });
+}
+
+if (Notification.permission !== "granted") Notification.requestPermission();
+scheduleNotifications();
+</script>
+</body>
+</html>
